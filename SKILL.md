@@ -5,7 +5,7 @@ display_name_en: Value Ruler
 description: 基于价值投资原理与 EPE 剩余收益模型，为 A 股上市公司计算每股合理价值。当用户问「某公司值多少钱」「按财报算这家公司值多少」「算内在价值/合理价格/每股价值」「财报估值」「复核估值结果」「对比几家 A 股的合理价格」「价值投资测算」时触发；覆盖 A 股估值、内在价值测算、合理价值区间、估值复核与多标的估值比较。技能从公开财报逐页取数，按统一规则打分并代入 EPE 引擎，自动输出藏蓝合理价值看板；只给合理价格与价值情景区间，不输出买卖点、仓位、目标价或投资建议，不使用市场报价校准。
 description_zh: 给一家 A 股公司的名字，问「值多少钱」「按财报算算每股价值」「内在价值多少」「财报估值」「复核估值」，技能从公开财报取数，按统一规则算出每股合理价值并自动生成看板图。不提供买卖点、仓位或投资建议。
 description_en: Enter an A-share company name; ask "what is it worth", "fair value per share", "intrinsic value", "financial statement valuation", or "review my valuation". The skill pulls public financial data, applies a unified rule set to compute fair value per share, and generates a valuation dashboard. No trading signals or investment advice.
-version: 1.2.2
+version: 1.2.3
 slug: stock-fair-value-valuation
 displayName: 价值标尺
 summary: 以价值投资为锚，用公开财报与统一规则衡量伟大公司的每股合理价值，输出看板图。致敬巴菲特「投资就是选择伟大的公司，与其一起成长」——价格是别人给的，价值是公司自己赚出来的；不提供买卖点、仓位或投资建议。
