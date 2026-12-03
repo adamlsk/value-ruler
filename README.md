@@ -3,7 +3,7 @@
 > 给一家上市公司的名字，用公开财报和统一规则，算出它**每股值多少钱**。
 > 只给合理价值，不给买卖点、仓位或投资建议。
 
-[![SkillHub 版本](https://img.shields.io/badge/SkillHub-v1.2.2-1F6FEB)](https://www.skillhub.cn/skills/user_40898118/stock-fair-value-valuation)
+[![SkillHub 版本](https://img.shields.io/badge/SkillHub-v1.2.3-1F6FEB)](https://www.skillhub.cn/skills/user_40898118/stock-fair-value-valuation)
 [![License](https://img.shields.io/badge/license-自定义·非商业-orange)](LICENSE)
 [![平台](https://img.shields.io/badge/平台-WorkBuddy%20Skill-green)](https://www.workbuddy.cn/)
 
@@ -25,7 +25,7 @@
 
 ## 成果看板（演示数据）
 
-下面是技能输出的看板样式示例。**公司名与全部数字均为虚构演示数据，不对应任何真实上市公司**，仅用于展示版式与信息结构。
+下面是技能输出的看板样式示例。**公司名与全部数字均为虚构演示数据，不对应任何真实上市公司**，仅用于展示版式与信息结构。SkillHub 详情页说明也已同步展示这张演示看板与下方的使用说明看板。
 
 ![合理价值看板示例](assets/result-demo.png)
 
