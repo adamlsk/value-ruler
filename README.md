@@ -1,8 +1,12 @@
-# 价值标尺 · 使用说明
+# 价值标尺 · Value Ruler
 
-> 给一家 A 股或美股公司的名字，技能从公开财报里取数，按统一规则算出**每股合理价值**。
-> 一图速览：见 `assets/使用说明看板.png`。
-> **每次测算自动输出一张藏蓝看板图**，含财报数据、合理价值、规则依据，底部自带版权标记。看板支持**中文与英文**两种语言。
+[![SkillHub 版本](https://img.shields.io/badge/SkillHub-v1.3.0-1F6FEB)](https://www.skillhub.cn/skills/user_40898118/stock-fair-value-valuation)
+[![许可](https://img.shields.io/badge/License-All%20Rights%20Reserved-8A8A8A)](#七版权与使用许可)
+
+> 给一家 **A 股或美股**公司的名字，技能从公开财报里取数，按统一规则算出**每股合理价值**。
+> 每次测算自动输出一张藏蓝看板图，含财报数据、合理价值、规则依据，底部自带版权标记。看板支持**中文与英文**两种语言。
+
+![价值标尺 · 使用说明看板](assets/usage-board.png)
 
 ---
 
@@ -69,6 +73,12 @@
 
 通俗标签，不出现任何专业符号，拿到图即可看懂。看板底部带版权标记、生成时间和编号，核心结论区带醒目风险提示。币种按市场自动切换（A 股显示「元」，美股显示「美元／USD」）。
 
+### 成果看板示例（虚构演示数据）
+
+![成果看板示例](assets/result-demo.png)
+
+> ⚠ 上图为**虚构演示数据**。公司名称、代码与全部数字均为示例，仅用于展示输出样式，不对应任何真实上市公司，不构成投资建议。
+
 ---
 
 ## 五、覆盖范围与规则选择
@@ -102,7 +112,7 @@
 
 美股与 A 股的关键口径差异：每股收益取 **GAAP 摊薄、最近完整财年**（不构造扣非、不取 TTM）；一次性损益只识别披露、不剔除；**回购不计入分红率**；长期回购压低净资产导致 ROE 失真时触发配对还原；**综合系数默认 1.00**（不叠加五维打分，避免重复计价）。
 
-完整规则见技能包内 `references/methodology.md`（A 股）与 `references/us-methodology.md`（美股），给 AI 执行用，使用者无需阅读。
+完整规则见 [`references/methodology.md`](references/methodology.md)（A 股）与 [`references/us-methodology.md`](references/us-methodology.md)（美股），给 AI 执行用，使用者无需阅读。
 
 ---
 
@@ -125,10 +135,68 @@
 - **允许**：个人学习、研究、记录等非商业使用
 - **禁止**：转售倒卖、冒充原创、抹除看板版权标记、未经授权二次发布（作者本人发布到 SkillHub 不在此限）
 
-用技能生成的每张看板，底部都会自动写入版权标记、生成时间和编号，请勿删除或改写。完整条款见技能包内 `LICENSE.md`。如需商业授权或二次分发，请取得作者书面许可。
+用技能生成的每张看板，底部都会自动写入版权标记、生成时间和编号，请勿删除或改写。完整条款见 [`LICENSE.md`](LICENSE.md)。如需商业授权或二次分发，请取得作者书面许可。
+
+---
 
 ## 八、安装
 
 **从技能市场安装（推荐）**：WorkBuddy 左侧边栏 → **专家·技能·连接器** → **技能** 页签 → 技能市场，找到本技能，点卡片右上角 **+** 号即可安装，**无需解压**。也可以在对话里说"帮我找价值标尺技能"，确认后自动安装。装完在「已安装」里启用即可对话调用。
 
-**本地技能包导入**：技能板块 → **添加技能 → 上传技能**，选中 `stock-fair-value-valuation.zip`，系统自动配置，同样无需手动解压。
+命令行安装：
+
+```bash
+skillhub install stock-fair-value-valuation --namespace user_40898118
+```
+
+**本地技能包导入**：技能板块 → **添加技能 → 上传技能**，选中本仓库的 [`stock-fair-value-valuation.zip`](stock-fair-value-valuation.zip)，系统自动配置，同样无需手动解压。
+
+---
+
+## 九、仓库结构
+
+```
+├── SKILL.md                      技能主文件（市场路由 + 工作流 + 校验清单）
+├── references/
+│   ├── methodology.md            A 股册：路由判定、打分卡、参数档位、系数链
+│   └── us-methodology.md         美股册：U01–U12 路由、GAAP 口径、参数表
+├── scripts/
+│   ├── epe.py                    EPE 剩余收益引擎（Decimal 28 位精度）
+│   └── render_board.py           看板渲染器（--lang zh|en，--market cn|us）
+├── assets/                       说明看板与演示看板（中英各一版）
+├── CHANGELOG.md                  版本更新日志
+├── LICENSE.md                    使用许可
+└── stock-fair-value-valuation.zip  可直接上传的技能包
+```
+
+---
+
+# Value Ruler — Overview (English)
+
+Give the name of an **A-share or US-listed** company. The skill pulls figures from public filings, applies one unified rule set, and computes **fair value per share**. It then generates a dashboard in Chinese or English. It outputs fair value and a valuation range only — no buy/sell signals, no position sizing, no investment advice.
+
+![Value Ruler · User Guide](assets/usage-board-en.png)
+
+**How it works.** The skill routes by market: A-shares use the traditional or emerging-industry rule book; US stocks use an asset-attribute router (U01–U12). Routing switches only the parameter set and data conventions — the calculation chain itself is identical across markets. Market prices, market capitalisation and consensus targets are never used as inputs or calibration.
+
+**What you get.** A dashboard with the fair value per share, a low / fair / high case range (±15% around fair value), the financial inputs used, operating trends, and the basis for every parameter choice. Currency follows the market: CNY for A-shares, USD for US stocks, with no FX conversion in the calculation.
+
+**US conventions.** EPS is GAAP diluted for the latest full fiscal year; non-recurring items are disclosed but not stripped out; buybacks are excluded from the payout ratio; the composite factor defaults to 1.00.
+
+### Demo dashboard (fictional data)
+
+![Demo dashboard](assets/result-demo-en.png)
+
+> ⚠ The demo dashboard above uses **fictional data**. The company name, ticker and all figures are illustrative only and do not correspond to any real listed company. Nothing here is investment advice.
+
+**Install**
+
+```bash
+skillhub install stock-fair-value-valuation --namespace user_40898118
+```
+
+Full rule books: [`references/methodology.md`](references/methodology.md) (A-shares) and [`references/us-methodology.md`](references/us-methodology.md) (US stocks).
+
+---
+
+**In tribute to Warren Buffett (1930—2026).** Investing is about choosing great companies and growing with them. This skill measures what a company earns and owns — never what the market is willing to pay. This is a tribute to the idea only; it implies no endorsement.
