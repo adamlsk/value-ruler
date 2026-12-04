@@ -38,8 +38,10 @@ def epe(B0, EPS0, ROE1, d, r, N, kappa, ginf=0.030, verbose=False):
     ROE1, d, r = _d(ROE1), _d(d), _d(r)
     kappa, ginf = _d(kappa), _d(ginf)
     N = int(N)
-    assert N >= 3, "N 最小为 3"
-    assert EPS0 > 0, "EPS₀ ≤ 0 时不得使用 EPE 主链，须走 PS / EV-EBITDA 但书"
+    assert N >= 3, "N 最小为 3 / N must be at least 3"
+    assert EPS0 > 0, ("EPS₀ ≤ 0 时不得使用 EPE 主链，须走 PS / EV-EBITDA 但书 / "
+                      "EPS0 must be > 0; the EPE main chain is not applicable — "
+                      "use the PS or EV/EBITDA alternative path")
 
     d = max(Decimal('0'), min(Decimal('0.70'), d))
 
@@ -59,7 +61,7 @@ def epe(B0, EPS0, ROE1, d, r, N, kappa, ginf=0.030, verbose=False):
     if g_used > g_r_cap:
         g_used = g_r_cap
         g_clipped = True
-    assert g_used < r, "g∞ 必须小于 r，否则终值发散"
+    assert g_used < r, "g∞ 必须小于 r，否则终值发散 / g_inf must be less than r, otherwise the terminal value diverges"
 
     roes = []
     for t in range(1, N + 1):
@@ -127,6 +129,6 @@ if __name__ == '__main__':
     print('ROE∞ = %.4f%%  g∞使用 = %.4f%%  TV占比 = %.2f%%' % (
         float(res['ROE_inf']) * 100, float(res['g_used']) * 100,
         float(res['TV占比']) * 100))
-    assert abs(float(res['EPE']) * 2.0 * 1.0 - px) < 1e-9, '恒等式校验失败'
-    assert abs(float(res['价值区间']['mid']) - px) < 1e-9, '中位校验失败'
-    print('✓ 恒等式校验通过')
+    assert abs(float(res['EPE']) * 2.0 * 1.0 - px) < 1e-9, '恒等式校验失败 / identity check failed'
+    assert abs(float(res['价值区间']['mid']) - px) < 1e-9, '中位校验失败 / midpoint check failed'
+    print('✓ 恒等式校验通过 / identity check passed')
