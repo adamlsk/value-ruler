@@ -275,15 +275,51 @@ def tr_label(label, lang):
     return INPUT_LABELS.get(label, YEAR_LABELS.get(label, label))
 
 
+def _align_series(years, *series):
+    """把各序列对齐到 years 的长度，缺项补 None。
+
+    看板允许「经营数据」部分缺失（例如只给了营收与净利润、没给毛利率），
+    但 years 与各数值序列长度不一致时，原实现会 IndexError 直接崩掉整张看板。
+    这里统一按 years 长度截断／补齐，补齐项为 None，由调用方决定是否跳过。
+    """
+    if not years:
+        return [], [None] * len(years)
+    n = len(years)
+    out = []
+    for s in series:
+        s = list(s) if s else []
+        if len(s) >= n:
+            out.append(s[:n])
+        else:
+            out.append(s + [None] * (n - len(s)))
+    return list(years), out
+
+
+def _num(v):
+    """安全转 float；None / 非数字返回 None（供图表跳过该点）。"""
+    if v is None:
+        return None
+    try:
+        return float(str(v).replace(',', '').replace('%', ''))
+    except (TypeError, ValueError):
+        return None
+
+
 def bars_svg(years, rev, profit, t):
     """营收与净利润柱状图，数值直接内嵌标签。"""
     if not years or not rev:
         return '<div style="color:#8aa0bb;font-size:12px">%s</div>' % esc(t['empty_trend'])
+    years, (rev, profit) = _align_series(years, rev, profit)
+    rev = [_num(x) for x in rev]
+    profit = [_num(x) for x in profit]
     n = len(years)
     w, h = 500, 170
     left, right, top, bottom = 40, 10, 30, 30
     plot_h = h - top - bottom
-    vmax = max(list(rev) + list(profit) + [1]) * 1.15
+    nums = [x for x in rev + profit if x is not None]
+    if not nums:
+        return '<div style="color:#8aa0bb;font-size:12px">%s</div>' % esc(t['empty_trend'])
+    vmax = max(nums + [1]) * 1.15
     slot = (w - left - right) / n
     p = [f'<svg viewBox="0 0 {w} {h}" xmlns="http://www.w3.org/2000/svg">']
     for gy in (top, top + plot_h / 2, top + plot_h):
@@ -291,14 +327,17 @@ def bars_svg(years, rev, profit, t):
     p.append(f'<line x1="{left}" y1="{top+plot_h}" x2="{w-right}" y2="{top+plot_h}" stroke="#cbd7e5"/>')
     for i in range(n):
         cx = left + slot * i + slot / 2
-        rh = float(rev[i]) / vmax * plot_h
-        ph = float(profit[i]) / vmax * plot_h if i < len(profit) else 0
+        rv = rev[i] if i < len(rev) else None
+        pv = profit[i] if i < len(profit) else None
+        rh = (rv / vmax * plot_h) if rv is not None else 0
+        ph = (pv / vmax * plot_h) if pv is not None else 0
         p.append(f'<rect x="{cx-24:.1f}" y="{top+plot_h-rh:.1f}" width="22" height="{rh:.1f}" fill="#12365f"/>')
         p.append(f'<rect x="{cx+2:.1f}" y="{top+plot_h-ph:.1f}" width="22" height="{ph:.1f}" fill="#7fb0e4"/>')
-        p.append(f'<text x="{cx-13:.1f}" y="{top+plot_h-rh-4:.1f}" font-size="11" fill="#12365f" text-anchor="middle">{esc(num(rev[i],0))}</text>')
-        if ph > 0:
-            p.append(f'<text x="{cx+13:.1f}" y="{top+plot_h-ph-4:.1f}" font-size="10" fill="#5d8cc0" text-anchor="middle">{esc(num(profit[i],0))}</text>')
-        p.append(f'<text x="{cx:.1f}" y="{h-8}" font-size="11" fill="#5d7292" text-anchor="middle">{esc(years[i])}</text>')
+        if rv is not None:
+            p.append(f'<text x="{cx-13:.1f}" y="{top+plot_h-rh-4:.1f}" font-size="11" fill="#12365f" text-anchor="middle">{esc(num(rv,0))}</text>')
+        if pv is not None and ph > 0:
+            p.append(f'<text x="{cx+13:.1f}" y="{top+plot_h-ph-4:.1f}" font-size="10" fill="#5d8cc0" text-anchor="middle">{esc(num(pv,0))}</text>')
+        p.append(f'<text x="{cx:.1f}" y="{h-8}" font-size="11" fill="#5d7292" text-anchor="middle">{esc(str(years[i]))}</text>')
     p.append(f'<rect x="{left}" y="8" width="11" height="11" fill="#12365f"/><text x="{left+16}" y="18" font-size="11" fill="#5d7292">{esc(t["legend_rev"])}</text>')
     p.append(f'<rect x="{left+90}" y="8" width="11" height="11" fill="#7fb0e4"/><text x="{left+106}" y="18" font-size="11" fill="#5d7292">{esc(t["legend_profit"])}</text>')
     p.append('</svg>')
@@ -309,11 +348,16 @@ def lines_svg(years, roe, gross, t):
     """净资产收益率与毛利率折线图，数值直接内嵌标签。"""
     if not years or not roe:
         return '<div style="color:#8aa0bb;font-size:12px">%s</div>' % esc(t['empty_profit'])
+    years, (roe, gross) = _align_series(years, roe, gross)
+    roe = [_num(x) for x in roe]
+    gross = [_num(x) for x in gross]
     n = len(years)
+    vals = [x for x in roe + gross if x is not None]
+    if not vals:
+        return '<div style="color:#8aa0bb;font-size:12px">%s</div>' % esc(t['empty_profit'])
     w, h = 500, 170
     left, right, top, bottom = 40, 10, 30, 30
     plot_h = h - top - bottom
-    vals = [float(x) for x in roe] + [float(x) for x in gross]
     vmin, vmax = max(0, min(vals) - 5), max(vals) + 5
     span = max(vmax - vmin, 1)
     slot = (w - left - right) / n
@@ -326,19 +370,36 @@ def lines_svg(years, roe, gross, t):
         p.append(f'<line x1="{left}" y1="{gy:.0f}" x2="{w-right}" y2="{gy:.0f}" stroke="#e2eaf3"/>')
 
     def poly(data, color):
-        pts = ' '.join(f'{left+slot*i+slot/2:.1f},{y(v):.1f}' for i, v in enumerate(data))
-        p.append(f'<polyline points="{pts}" fill="none" stroke="{color}" stroke-width="3"/>')
+        """只连相邻的连续有效点，缺失点断开而非报错。"""
+        seg = []
         for i, v in enumerate(data):
+            if v is None:
+                if len(seg) > 1:
+                    p.append(f'<polyline points="{" ".join(seg)}" fill="none" stroke="{color}" stroke-width="3"/>')
+                seg = []
+                continue
+            seg.append(f'{left+slot*i+slot/2:.1f},{y(v):.1f}')
+        if len(seg) > 1:
+            p.append(f'<polyline points="{" ".join(seg)}" fill="none" stroke="{color}" stroke-width="3"/>')
+        for i, v in enumerate(data):
+            if v is None:
+                continue
             cx = left + slot * i + slot / 2
             p.append(f'<circle cx="{cx:.1f}" cy="{y(v):.1f}" r="4" fill="{color}"/>')
 
     poly(roe, '#12365f')
     poly(gross, '#c99a35')
     for i, v in enumerate(roe):
+        if v is None:
+            continue
         cx = left + slot * i + slot / 2
         p.append(f'<text x="{cx:.1f}" y="{y(v)-10:.1f}" font-size="11" fill="#12365f" text-anchor="middle">{esc(num(v,1))}</text>')
-        p.append(f'<text x="{cx:.1f}" y="{h-8}" font-size="11" fill="#5d7292" text-anchor="middle">{esc(years[i])}</text>')
+    for i in range(n):
+        cx = left + slot * i + slot / 2
+        p.append(f'<text x="{cx:.1f}" y="{h-8}" font-size="11" fill="#5d7292" text-anchor="middle">{esc(str(years[i]))}</text>')
     for i, v in enumerate(gross):
+        if v is None:
+            continue
         cx = left + slot * i + slot / 2
         p.append(f'<text x="{cx:.1f}" y="{y(v)-10:.1f}" font-size="11" fill="#a3761b" text-anchor="middle">{esc(num(v,1))}</text>')
     p.append(f'<rect x="{left}" y="8" width="11" height="11" fill="#12365f"/><text x="{left+16}" y="18" font-size="11" fill="#5d7292">{esc(t["legend_roe"])}</text>')
