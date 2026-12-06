@@ -10,8 +10,9 @@
 
 入参（全部为公司自身经营数据 + 外生参数，不含任何市场报价）：
   B0    最新一期归母每股净资产
-  EPS0  TTM 扣非每股收益（须 > 0）
-  ROE1  起始 ROE（近 3 年扣非加权均值）
+  EPS0  TTM 每股收益（须 > 0；A 股取扣非，美股取 GAAP 摊薄）
+  ROE1  起始 ROE（A 股由方法论 §4.5 三段式偏离处理唯一确定；
+        美股取近 3 个完整财年 GAAP 摊薄加权 ROE 均值）
   d     分红率（钳制 [0, 0.70]）
   r     股权成本（按行业波动档外生给定）
   N     显性增长期（≥3）
@@ -19,29 +20,80 @@
   ginf  永续增长率（默认 0.03，强周期 0.025）
 
 所有比率入参用小数（如 ROE1=0.175739 表示 17.5739%）。
+
+错误处理：入参不合法时抛 EPEInputError（带错误码与修正指引）。
+⛔ 不用 assert 做入参校验——python -O 会把 assert 整条跳过，
+   导致危险输入静默通过并算出错误价格。
 """
-from decimal import Decimal, getcontext
+from decimal import Decimal, getcontext, InvalidOperation
 
 getcontext().prec = 28
 
 
-def _d(x):
-    return Decimal(repr(float(x)))
+class EPEInputError(ValueError):
+    """入参不合法。带错误码（code）与修正指引（hint），便于定位与修复。"""
+
+    def __init__(self, code, message, hint):
+        self.code = code
+        self.hint = hint
+        super().__init__('[EPE-%s] %s | 修正：%s' % (code, message, hint))
+
+
+def _d(x, name='value'):
+    """转 Decimal。显式拦截类型错误，避免晚期才暴露。"""
+    if isinstance(x, bool):
+        raise EPEInputError('E01', '参数 %s 收到布尔值 %r' % (name, x),
+                            '请传数值（int / float / Decimal / 数字字符串）')
+    if isinstance(x, str):
+        s = x.strip().replace(',', '')
+        if s.endswith('%'):
+            raise EPEInputError('E02', '参数 %s 收到百分号字符串 %r' % (name, x),
+                                '比率入参一律用小数：%s 应传 %s'
+                                % (name, repr(float(s[:-1]) / 100)))
+        try:
+            return Decimal(s)
+        except InvalidOperation:
+            raise EPEInputError('E03', '参数 %s 无法解析为数字：%r' % (name, x),
+                                '请传可解析的数字，去掉单位与千分位')
+    try:
+        return Decimal(repr(float(x)))
+    except (TypeError, ValueError):
+        raise EPEInputError('E01', '参数 %s 类型不合法：%r（%s）'
+                            % (name, x, type(x).__name__),
+                            '请传数值（int / float / Decimal / 数字字符串）')
 
 
 def epe(B0, EPS0, ROE1, d, r, N, kappa, ginf=0.030, verbose=False):
     """返回 dict：EPE、V0、ROE 路径、终值、一致性校验。
 
     所有比率入参用小数（如 ROE1=0.175739 表示 17.5739%）。
+    入参不合法时抛 EPEInputError（含错误码与修正指引）。
     """
-    B0, EPS0 = _d(B0), _d(EPS0)
-    ROE1, d, r = _d(ROE1), _d(d), _d(r)
-    kappa, ginf = _d(kappa), _d(ginf)
-    N = int(N)
-    assert N >= 3, "N 最小为 3 / N must be at least 3"
-    assert EPS0 > 0, ("EPS₀ ≤ 0 时不得使用 EPE 主链，须走 PS / EV-EBITDA 但书 / "
-                      "EPS0 must be > 0; the EPE main chain is not applicable — "
-                      "use the PS or EV/EBITDA alternative path")
+    B0, EPS0 = _d(B0, 'B0'), _d(EPS0, 'EPS0')
+    ROE1, d, r = _d(ROE1, 'ROE1'), _d(d, 'd'), _d(r, 'r')
+    kappa, ginf = _d(kappa, 'kappa'), _d(ginf, 'ginf')
+    if isinstance(N, bool) or not isinstance(N, (int, float, str, Decimal)):
+        raise EPEInputError('E04', '参数 N 类型不合法：%r' % (N,),
+                            'N 须为整数（显性增长期年数）')
+    try:
+        N = int(N)
+    except (TypeError, ValueError):
+        raise EPEInputError('E04', '参数 N 无法转为整数：%r' % (N,),
+                            'N 须为整数（显性增长期年数）')
+    if N < 3:
+        raise EPEInputError('E05', 'N=%d 小于下限 3' % N,
+                            'N 最小为 3；美股册统一取 5，A 股按册别与行业取档')
+    if EPS0 <= 0:
+        raise EPEInputError('E06', 'EPS₀=%.6g ≤ 0，EPE 主链不适用' % float(EPS0),
+                            'EPS₀ ≤ 0 时不得使用 EPE 主链，须走 PS / EV-EBITDA 但书；'
+                            '美股 U02-a 用 §5.5-a 正常化盈利，U02-b 判不可估值并列缺项清单')
+    if B0 <= 0:
+        raise EPEInputError('E07', 'B₀=%.6g ≤ 0，EPE 主链不适用' % float(B0),
+                            'B₀ ≤ 0 时须触发配对还原（美股 §4.2）或转 PB-ROE；'
+                            '不得直接代入 EPE')
+    if r <= 0:
+        raise EPEInputError('E08', 'r=%.6g ≤ 0，折现率不合法' % float(r),
+                            'r 为股权成本，须 > 0；A 股按 β 分档，美股统一 8.00%')
 
     d = max(Decimal('0'), min(Decimal('0.70'), d))
 
@@ -61,7 +113,10 @@ def epe(B0, EPS0, ROE1, d, r, N, kappa, ginf=0.030, verbose=False):
     if g_used > g_r_cap:
         g_used = g_r_cap
         g_clipped = True
-    assert g_used < r, "g∞ 必须小于 r，否则终值发散 / g_inf must be less than r, otherwise the terminal value diverges"
+    if g_used >= r:
+        raise EPEInputError('E09', 'g∞=%.6g ≥ r=%.6g，终值发散'
+                            % (float(g_used), float(r)),
+                            'g∞ 必须小于 r；请检查 r 是否取档过低，或 ROE₁/κ 是否异常')
 
     roes = []
     for t in range(1, N + 1):
@@ -129,6 +184,22 @@ if __name__ == '__main__':
     print('ROE∞ = %.4f%%  g∞使用 = %.4f%%  TV占比 = %.2f%%' % (
         float(res['ROE_inf']) * 100, float(res['g_used']) * 100,
         float(res['TV占比']) * 100))
+    # 自检段用 assert 属"开发期校验"，与入参防护不同：
+    # 入参防护已全部改为 EPEInputError（python -O 下依然生效），
+    # 自检段被 -O 跳过不影响线上安全，仅影响本自检的提示输出。
     assert abs(float(res['EPE']) * 2.0 * 1.0 - px) < 1e-9, '恒等式校验失败 / identity check failed'
     assert abs(float(res['价值区间']['mid']) - px) < 1e-9, '中位校验失败 / midpoint check failed'
     print('✓ 恒等式校验通过 / identity check passed')
+    # 入参防护自检：确认危险输入确实被拦（不依赖 assert）
+    for bad, kw in (
+        ('EPS0<=0', dict(B0=20.0, EPS0=-1.0, ROE1=0.15, d=0.30, r=0.08, N=5, kappa=0.55)),
+        ('B0<=0', dict(B0=-5.0, EPS0=2.0, ROE1=0.15, d=0.30, r=0.08, N=5, kappa=0.55)),
+        ('N<3', dict(B0=20.0, EPS0=2.0, ROE1=0.15, d=0.30, r=0.08, N=2, kappa=0.55)),
+        ('百分号字符串', dict(B0=20.0, EPS0=2.0, ROE1='15%', d=0.30, r=0.08, N=5, kappa=0.55)),
+        ('非数字', dict(B0=20.0, EPS0='abc', ROE1=0.15, d=0.30, r=0.08, N=5, kappa=0.55)),
+    ):
+        try:
+            epe(**kw)
+            print('✗ 入参防护失效：%s 未被拦截' % bad)
+        except EPEInputError as ex:
+            print('✓ 入参防护生效：%s -> %s' % (bad, ex.code))
