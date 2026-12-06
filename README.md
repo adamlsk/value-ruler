@@ -1,6 +1,6 @@
 # 价值标尺 · Value Ruler
 
-[![SkillHub 版本](https://img.shields.io/badge/SkillHub-v1.3.2-1F6FEB)](https://www.skillhub.cn/skills/user_40898118/stock-fair-value-valuation)
+[![SkillHub 版本](https://img.shields.io/badge/SkillHub-v1.3.3-1F6FEB)](https://www.skillhub.cn/skills/user_40898118/stock-fair-value-valuation)
 [![许可](https://img.shields.io/badge/License-All%20Rights%20Reserved-8A8A8A)](#七版权与使用许可)
 
 > 给一家 **A 股或美股**公司的名字，技能从公开财报里取数，按统一规则算出**每股合理价值**。
@@ -20,8 +20,8 @@
 
 **价值投资立场**：只看公司自己赚多少、资产值多少，不看股价、不看市值、不听市场一致预期。
 
-> **致敬沃伦·巴菲特（1930—2026）**
-> 沃伦·巴菲特于 2026 年 12 月 1 日逝世，享年 96 岁。他一生践行的价值投资理念告诉我们：**投资就是选择伟大的公司，与其一起成长。**
+> **致敬沃伦·巴菲特的价值投资理念**
+> **投资就是选择伟大的公司，与其一起成长。**
 > 本技能沿用这一理念——用公开财报衡量公司自身价值，不问市场报价、不猜市场情绪。谨以此致敬。
 > （此处仅为理念致敬，与本技能作者无关联，亦不代表巴菲特本人对本技能有任何认可或背书。）
 
@@ -83,12 +83,17 @@
 
 ## 五、覆盖范围与规则选择
 
+> ⚠ **先说清能力边界**：本技能**自动实现的是 EPE（内生合理 PE）主链**，适用于盈利稳定、净资产为正的公司。方法论里还定义了 PB-ROE／EV-EBITDA／PS／SOTP／金融三链／强周期正常化 PE 等方法，用于银行保险券商、未盈利、强周期、多元业务等标的——**这些方法目前只有规则文档，没有自动脚本**。遇到这类标的，技能会明确告诉你「需要哪种方法、暂无自动实现」，并按规则手工逐步列式计算（全程可复算），不会硬套 EPE 给出错误结果。
+
 **A 股**
 
-| 类别 | 覆盖行业 |
-|---|---|
-| 成熟行业 | 消费品牌、医药成熟、水电/公用事业、面板、航运、锂电材料、多晶硅、煤炭/有色、化工/养殖、银行/保险/券商、多元集团 |
-| 新兴行业 | AI 算力/服务器、光模块/液冷、半导体设备/材料、芯片设计 Fabless、SoC、创新医疗器械、创新药、光伏逆变器、储能系统集成、商业航天、互联网平台、SaaS |
+| 类别 | 覆盖行业 | 自动化程度 |
+|---|---|---|
+| 成熟行业 | 消费品牌、医药成熟、水电/公用事业、面板、航运、锂电材料、多晶硅、化工/养殖 | EPE 主链，自动 |
+| 成熟行业 | 煤炭/有色（强周期） | 需正常化 PE，**手工列式** |
+| 成熟行业 | 银行/保险/券商 | 需 PB-ROE / P-EV，**手工列式** |
+| 成熟行业 | 多元集团 | 需 SOTP 分部估值，**手工列式** |
+| 新兴行业 | AI 算力/服务器、光模块/液冷、半导体设备/材料、芯片设计 Fabless、SoC、创新医疗器械、创新药、光伏逆变器、储能系统集成、商业航天、互联网平台、SaaS | EPE 主链，自动（未盈利标的转 PS，**手工列式**） |
 
 行业只是找规则的线索，最终看公司自身资产和盈利特点。以扣非每股收益为主；亏损或特殊资产类型按规则改用其他方法。
 
@@ -96,19 +101,19 @@
 
 按资产属性路由（U01–U12），不依赖行业清单：
 
-| 路由 | 适用标的 | 方法 |
-|---|---|---|
-| U01 | 银行/保险/券商 | PB-ROE / P-EV |
-| U02-a | 亏损但近 5 年 GAAP 净利率中位 > 0 | 正常化盈利 + EPE |
-| U02-b | 亏损且无法论证稳态盈利 | 不可估值，列缺项清单 |
-| U03 | 重资产高折旧（晶圆制造/航空/电信） | EPE 主锚 + EV/EBITDA 口径校验 |
-| U04 | 强周期（近 5–10 年 GAAP 净利 max/min ≥ 3） | 正常化利润 + EPE |
-| U05 | 多元业务（任一板块收入 ≥20%） | SOTP 分部估值 |
-| U06 | ROE₁ > 100% 或净资产 ≤ 0（长期回购压缩） | EPE + 配对还原 |
-| U07 | 60% < ROE₁ ≤ 100%（高 ROE 观察区） | EPE 原始轨道 + 40% 情景披露 |
-| U08–U10 | 软件平台／消费医药品牌／硬件半导体设计 | EPE 主锚 |
-| U11 | 未上市 / ADR 存疑 / 财务不可追溯 | 不可估值，列缺项清单 |
-| U12 | 其余盈利稳定标的 | EPE 主锚 |
+| 路由 | 适用标的 | 方法 | 自动化程度 |
+|---|---|---|---|
+| U01 | 银行/保险/券商 | PB-ROE / P-EV | **手工列式** |
+| U02-a | 亏损但近 5 年 GAAP 净利率中位 > 0 | 正常化盈利 + EPE | 自动 |
+| U02-b | 亏损且无法论证稳态盈利 | 不可估值，列缺项清单 | 自动 |
+| U03 | 重资产高折旧（晶圆制造/航空/电信） | EPE 主锚 + EV/EBITDA 口径校验 | 自动（校验项手工） |
+| U04 | 强周期（近 5–10 年 GAAP 净利 max/min ≥ 3） | 正常化利润 + EPE | 自动 |
+| U05 | 多元业务（任一板块收入 ≥20%） | SOTP 分部估值 | **手工列式** |
+| U06 | ROE₁ > 100% 或净资产 ≤ 0（长期回购压缩） | EPE + 配对还原 | 自动 |
+| U07 | 60% < ROE₁ ≤ 100%（高 ROE 观察区） | EPE 原始轨道 + 40% 情景披露 | 自动 |
+| U08–U10 | 软件平台／消费医药品牌／硬件半导体设计 | EPE 主锚 | 自动 |
+| U11 | 未上市 / ADR 存疑 / 财务不可追溯 | 不可估值，列缺项清单 | 自动 |
+| U12 | 其余盈利稳定标的 | EPE 主锚 | 自动 |
 
 美股与 A 股的关键口径差异：每股收益取 **GAAP 摊薄、TTM（最近四个已披露季度之和）**，每股净资产取**最新已披露季度末**权益（均不构造扣非）；**每股净资产与正常化每股收益的分母统一取与每股收益同口径的加权平均摊薄股本**，期末已发行普通股只作对账、差异超 5% 须披露成因；一次性损益只识别披露、不剔除；**回购不计入分红率**；长期回购压低净资产导致 ROE 失真时触发配对还原；**综合系数默认 1.00**（不叠加五维打分，避免重复计价）。美股的净资产收益率、分红率与强周期判据仍用**近 3—5 个完整财年**的多年窗口，以穿越周期。
 
@@ -179,6 +184,8 @@ Give the name of an **A-share or US-listed** company. The skill pulls figures fr
 
 **How it works.** The skill routes by market: A-shares use the traditional or emerging-industry rule book; US stocks use an asset-attribute router (U01–U12). Routing switches only the parameter set and data conventions — the calculation chain itself is identical across markets. Market prices, market capitalisation and consensus targets are never used as inputs or calibration.
 
+**Scope — please read.** The automated path is the EPE main chain, for companies with stable earnings and positive equity. Banks, insurers, brokers, loss-making, highly cyclical and multi-segment companies need PB-ROE / P-EV / PS / SOTP / normalised PE. Those methods are documented in the rule books but not yet scripted: the skill says so explicitly and works through them step by step (fully reproducible), rather than forcing EPE and returning a wrong number.
+
 **What you get.** A dashboard with the fair value per share, a low / fair / high case range (±15% around fair value), the financial inputs used, operating trends, and the basis for every parameter choice. Currency follows the market: CNY for A-shares, USD for US stocks, with no FX conversion in the calculation.
 
 **US conventions.** EPS is GAAP diluted on a TTM basis (sum of the latest four reported quarters) and book value per share uses the latest reported quarter-end equity; the share count behind book value per share and normalised EPS is the weighted-average diluted share count consistent with EPS, with period-end shares outstanding kept only as a reconciliation item; non-recurring items are disclosed but not stripped out; buybacks are excluded from the payout ratio; the composite factor defaults to 1.00. ROE, the payout ratio and the cyclicality test still use multi-year windows of the latest 3–5 full fiscal years, so they span the cycle.
@@ -199,4 +206,4 @@ Full rule books: [`references/methodology.md`](references/methodology.md) (A-sha
 
 ---
 
-**In tribute to Warren Buffett (1930—2026).** Investing is about choosing great companies and growing with them. This skill measures what a company earns and owns — never what the market is willing to pay. This is a tribute to the idea only; it implies no endorsement.
+**In tribute to the value-investing philosophy of Warren Buffett.** Investing is about choosing great companies and growing with them. This skill measures what a company earns and owns — never what the market is willing to pay. This is a tribute to the idea only; it implies no endorsement.
