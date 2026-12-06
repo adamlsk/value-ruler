@@ -1,6 +1,6 @@
 # 价值标尺 · Value Ruler
 
-[![SkillHub 版本](https://img.shields.io/badge/SkillHub-v1.3.0-1F6FEB)](https://www.skillhub.cn/skills/user_40898118/stock-fair-value-valuation)
+[![SkillHub 版本](https://img.shields.io/badge/SkillHub-v1.3.2-1F6FEB)](https://www.skillhub.cn/skills/user_40898118/stock-fair-value-valuation)
 [![许可](https://img.shields.io/badge/License-All%20Rights%20Reserved-8A8A8A)](#七版权与使用许可)
 
 > 给一家 **A 股或美股**公司的名字，技能从公开财报里取数，按统一规则算出**每股合理价值**。
@@ -110,7 +110,7 @@
 | U11 | 未上市 / ADR 存疑 / 财务不可追溯 | 不可估值，列缺项清单 |
 | U12 | 其余盈利稳定标的 | EPE 主锚 |
 
-美股与 A 股的关键口径差异：每股收益取 **GAAP 摊薄、最近完整财年**（不构造扣非、不取 TTM）；一次性损益只识别披露、不剔除；**回购不计入分红率**；长期回购压低净资产导致 ROE 失真时触发配对还原；**综合系数默认 1.00**（不叠加五维打分，避免重复计价）。
+美股与 A 股的关键口径差异：每股收益取 **GAAP 摊薄、TTM（最近四个已披露季度之和）**，每股净资产取**最新已披露季度末**权益（均不构造扣非）；**每股净资产与正常化每股收益的分母统一取与每股收益同口径的加权平均摊薄股本**，期末已发行普通股只作对账、差异超 5% 须披露成因；一次性损益只识别披露、不剔除；**回购不计入分红率**；长期回购压低净资产导致 ROE 失真时触发配对还原；**综合系数默认 1.00**（不叠加五维打分，避免重复计价）。美股的净资产收益率、分红率与强周期判据仍用**近 3—5 个完整财年**的多年窗口，以穿越周期。
 
 完整规则见 [`references/methodology.md`](references/methodology.md)（A 股）与 [`references/us-methodology.md`](references/us-methodology.md)（美股），给 AI 执行用，使用者无需阅读。
 
@@ -181,7 +181,7 @@ Give the name of an **A-share or US-listed** company. The skill pulls figures fr
 
 **What you get.** A dashboard with the fair value per share, a low / fair / high case range (±15% around fair value), the financial inputs used, operating trends, and the basis for every parameter choice. Currency follows the market: CNY for A-shares, USD for US stocks, with no FX conversion in the calculation.
 
-**US conventions.** EPS is GAAP diluted for the latest full fiscal year; non-recurring items are disclosed but not stripped out; buybacks are excluded from the payout ratio; the composite factor defaults to 1.00.
+**US conventions.** EPS is GAAP diluted on a TTM basis (sum of the latest four reported quarters) and book value per share uses the latest reported quarter-end equity; the share count behind book value per share and normalised EPS is the weighted-average diluted share count consistent with EPS, with period-end shares outstanding kept only as a reconciliation item; non-recurring items are disclosed but not stripped out; buybacks are excluded from the payout ratio; the composite factor defaults to 1.00. ROE, the payout ratio and the cyclicality test still use multi-year windows of the latest 3–5 full fiscal years, so they span the cycle.
 
 ### Demo dashboard (fictional data)
 
