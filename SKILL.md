@@ -5,7 +5,7 @@ display_name_en: Value Ruler
 description: 基于价值投资原理与 EPE 剩余收益模型，为 A 股与美股上市公司计算每股合理价值。当用户问「某公司值多少钱」「按财报算这家公司值多少」「算内在价值/合理价格/每股价值」「财报估值」「复核估值结果」「对比几家的合理价格」「价值投资测算」「美股估值」「美股值多少钱」「US stock fair value」「intrinsic value」时触发；覆盖 A 股与美股估值、内在价值测算、合理价值区间、估值复核与多标的估值比较。技能按市场自动路由规则册（A 股传统/新兴册、美股册），从公开财报取数，代入 EPE 引擎，自动输出藏蓝合理价值看板，看板支持中文与英文两种语言；只给合理价格与价值情景区间，不输出买卖点、仓位、目标价或投资建议，不使用市场报价校准。
 description_zh: 给一家 A 股或美股公司的名字，问「值多少钱」「按财报算算每股价值」「内在价值多少」「财报估值」「复核估值」，技能按市场自动选规则册，从公开财报取数，算出每股合理价值并自动生成看板图（可选中文或英文）。不提供买卖点、仓位或投资建议。
 description_en: Enter an A-share or US stock company name; ask "what is it worth", "fair value per share", "intrinsic value", "financial statement valuation", or "review my valuation". The skill routes to the right rule book by market, pulls public financial data, computes fair value per share, and generates a valuation dashboard in Chinese or English. No trading signals or investment advice.
-version: 1.3.6
+version: 1.3.7
 slug: stock-fair-value-valuation
 displayName: 价值标尺
 summary: 以价值投资为锚，用公开财报与统一规则衡量伟大公司的每股合理价值，输出看板图。覆盖 A 股与美股，按市场自动路由规则册，看板支持中文与英文。致敬巴菲特「投资就是选择伟大的公司，与其一起成长」——价格是别人给的，价值是公司自己赚出来的；不提供买卖点、仓位或投资建议。
@@ -298,5 +298,5 @@ A：英文看板（`--lang en`）。除脚本自动翻译的固定标签外，�
 - `scripts/epe.py`：EPE 剩余收益引擎（零第三方依赖，Decimal 28 位精度）。两市场共用。
 - `scripts/render_board.py`：合理价值看板渲染器——读 JSON、出藏蓝看板 HTML/PNG、支持 `--lang zh|en` 与 `--market cn|us`、自动署名与时间编号。
 - `references/methodology.md`：A 股公开版方法论。
-- `references/us-methodology.md`：美股公开版方法论（母版：美股估值规则 V1.10.3）。
+- `references/us-methodology.md`：美股公开版方法论（母版：美股估值规则 V1.10.4·R137）。
 - `LICENSE.md`：版权声明与使用许可——禁止转售、冒充原创或抹除署名。
